@@ -1,0 +1,57 @@
+{
+  "compiler_commit": "cd65f13dbffffef1d72fed6620c74886cb1ab877",
+  "pass_configs": {
+    "tl.disable_aiu_lower": false,
+    "tl.disable_ldmat_swzl": false
+  },
+  "benchmark_source_sha256": "d196ba7a703cd0468bcbdf56035a01760f40343feb1a7e49431a4cc21a5ddd41",
+  "shape": [
+    4096,
+    4096,
+    4096
+  ],
+  "dtype": "bfloat16",
+  "output_dtype": "float32",
+  "cases": {
+    "tl-base128": {
+      "tile": [
+        128,
+        128,
+        32
+      ],
+      "stages": 3,
+      "threads": 128
+    },
+    "tl-k32s4": {
+      "tile": [
+        256,
+        256,
+        32
+      ],
+      "stages": 4,
+      "threads": 512
+    },
+    "tl-k16s8": {
+      "tile": [
+        256,
+        256,
+        16
+      ],
+      "stages": 8,
+      "threads": 512
+    },
+    "tl-k64s2": {
+      "tile": [
+        256,
+        256,
+        64
+      ],
+      "stages": 2,
+      "threads": 512
+    },
+    "dg-auto": {
+      "backend": "official_native_cpp_auto"
+    }
+  },
+  "note": "Host-only upstream PPU passes and emitter; no device execution; inner SDK version unknown"
+}

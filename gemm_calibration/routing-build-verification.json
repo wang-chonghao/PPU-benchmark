@@ -1,0 +1,127 @@
+{
+  "compiler": "hgcc 2.2.0-663c22",
+  "tilelang_commit": "cd65f13dbffffef1d72fed6620c74886cb1ab877",
+  "shape": [
+    4096,
+    4096,
+    4096
+  ],
+  "dtype": "bfloat16",
+  "output_dtype": "float32",
+  "flags": "-O3 -std=c++20 -arch=ppu_15 -x hg -hgbin -lineinfo -DPPU_DEFAULT",
+  "cases": [
+    {
+      "case": "tl-k16s2-aiu-off",
+      "status": "offline_compile_passed",
+      "aiu_enabled": false,
+      "kernel_source_sha256": "64a1352434975b779a9f751c6a6942125ba74d219bba75bffde6208f6f841d05",
+      "binary_sha256": "53726a5fe001934e136a853af4682821628d8e48952d3b220eae4721a7dd3eae",
+      "vregs": 184,
+      "stack_bytes": 0
+    },
+    {
+      "case": "tl-k16s2-aiu-on",
+      "status": "offline_compile_passed",
+      "aiu_enabled": true,
+      "kernel_source_sha256": "9e21a2aa2dbfd1668c2aef04fb1d41b0f7f62dee35e7753b9c90e49c3c04144e",
+      "binary_sha256": "c5cf4294e0a2bd0083fbaf85091c15973e3519eb8e6db22d00e7a7c991eaaf85",
+      "vregs": 176,
+      "stack_bytes": 0
+    },
+    {
+      "case": "tl-k16s4-aiu-off",
+      "status": "offline_compile_passed",
+      "aiu_enabled": false,
+      "kernel_source_sha256": "b837a1cc3b1daeefb933c7b9126a6c20788a3bd0e7f6e8ecf7996173e44db00d",
+      "binary_sha256": "0b5d5f3458318c6e1a781cd0e30e09e1a1c469e29bfbc178e888bc6ff81f4331",
+      "vregs": 208,
+      "stack_bytes": 0
+    },
+    {
+      "case": "tl-k16s4-aiu-on",
+      "status": "offline_compile_passed",
+      "aiu_enabled": true,
+      "kernel_source_sha256": "378708c59f99fc0c46b977c8394a6ae1e553b174b266f3eea4eb12700cfd877b",
+      "binary_sha256": "daa1104af24338ddbbaa8c7ee109e695e9cf4f34bb2e8fee4a4b5cb37d560d3d",
+      "vregs": 200,
+      "stack_bytes": 0
+    },
+    {
+      "case": "tl-k16s8-aiu-off",
+      "status": "offline_compile_passed",
+      "aiu_enabled": false,
+      "kernel_source_sha256": "587756e9206a94309f69d4fb19e8d79d9ee8e73e84e8a0d472c6cf9845ab72a0",
+      "binary_sha256": "af7737c2d496fb1f5dd1df0cbeb5646577bd984752b5e87f932ef3c0bad857dd",
+      "vregs": 184,
+      "stack_bytes": 0
+    },
+    {
+      "case": "tl-k16s8-aiu-on",
+      "status": "offline_compile_passed",
+      "aiu_enabled": true,
+      "kernel_source_sha256": "825bd37b407e394e3f8e9b3fc54a65cd4ef00d12e678c4730c9f36371492dc81",
+      "binary_sha256": "ef08e47c7a71fac6f9847a9c6047ae52d19fef3073b4b0fb7a24c9b9e0291247",
+      "vregs": 176,
+      "stack_bytes": 0
+    },
+    {
+      "case": "tl-k32s2-aiu-off",
+      "status": "offline_compile_passed",
+      "aiu_enabled": false,
+      "kernel_source_sha256": "896f88e871ed60be98c681af2511b8961848f0e2f3d48e0f19d335c7eec12da2",
+      "binary_sha256": "4c9d238eb3996e65978fca80c19569bdfe0984ed6ba7c71db3937e8693af99a9",
+      "vregs": 208,
+      "stack_bytes": 0
+    },
+    {
+      "case": "tl-k32s2-aiu-on",
+      "status": "offline_compile_passed",
+      "aiu_enabled": true,
+      "kernel_source_sha256": "79032dd7a5805c4459e155b4c9b5e41515c7b5e2d6f7966ac43ae0830b39b732",
+      "binary_sha256": "2832e33cdde6078391a7fbc9c16e1615dfee68c3b55ee5a943821413b79da435",
+      "vregs": 200,
+      "stack_bytes": 0
+    },
+    {
+      "case": "tl-k32s4-aiu-off",
+      "status": "offline_compile_passed",
+      "aiu_enabled": false,
+      "kernel_source_sha256": "2909b01d2a9670ef240dd81f51827e2c3560dd7d635cb4bbd15b3dc5aaf3af19",
+      "binary_sha256": "cc9811e19808e49747f2bbf8f33386b730f5e1c419b88e46c5fb0f5c7e88d045",
+      "vregs": 240,
+      "stack_bytes": 0
+    },
+    {
+      "case": "tl-k32s4-aiu-on",
+      "status": "offline_compile_passed",
+      "aiu_enabled": true,
+      "kernel_source_sha256": "c208d8ededa38c5fde3071fb332505d0011fe51c017e33ca8558a12a4ec20b85",
+      "binary_sha256": "65924ebb0fc5fabebb0ed696b5b2b0eb1f3c1f38fa7e7197e2d8ebb76f42e5c2",
+      "vregs": 248,
+      "stack_bytes": 0
+    },
+    {
+      "case": "tl-k64s2-aiu-off",
+      "status": "offline_compile_passed",
+      "aiu_enabled": false,
+      "kernel_source_sha256": "26322e2743acec71efe94f45e8fd6e072fffeadd7335766428b172f5b7f5e637",
+      "binary_sha256": "7b778b096d6cfdfffd5c20779c3222da3cf197ba358ee00b9f2f5660d28945b9",
+      "vregs": 240,
+      "stack_bytes": 0
+    },
+    {
+      "case": "tl-k64s2-aiu-on",
+      "status": "offline_compile_passed",
+      "aiu_enabled": true,
+      "kernel_source_sha256": "14c02fec31355f26997d0a207d607e1296086567d757df5e130b3999f67214a0",
+      "binary_sha256": "a9f169d133bc81cc43a6a0102bf8ddd7c9b911897ed5bf6e7e1896156faf7906",
+      "vregs": 240,
+      "stack_bytes": 0
+    }
+  ],
+  "not_verified": [
+    "real-card numerical results",
+    "real-card timing and occupancy",
+    "identity with internal installed SDK"
+  ]
+}

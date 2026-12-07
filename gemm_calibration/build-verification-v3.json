@@ -1,0 +1,35 @@
+{
+  "protocol": "tsm-stream-v3",
+  "clock_mhz": null,
+  "clock_note": null,
+  "cu_count": 39,
+  "visibility": null,
+  "source_sha256": {
+    "native.cu": "7c42a1f0b9c67b0743b346627729366481c3abc504eaae1e51995b9efe0c1c6e",
+    "native_common.cuh": "1d21524ac43a087086ca625b4927fcf207d186ae9406281ee5ee6b0ef0050a74",
+    "native.py": "4f920a353c18dd106ab315a9c76aef5b1b2e1a5bf436ea466508881ebfd45646"
+  },
+  "cases": [],
+  "deepgemm_commit": "5876d9b77cc134bf9fe399d72f7b4c6cba707d23",
+  "submodules": " 26f785df6c3056d411a070cde6ce99981ba0de7a third-party/actlize_v1.0.0 (26f785d)\n-a79df4504cd4e42ed004b1113fb82171e62ed822 third-party/fmt\n",
+  "upstream_headers": {
+    "deep_gemm/include/deep_gemm/cute_free/arch/ppu_common.cuh": "e94c73e616cc9bfd62144c647d01503a4644dd7dd2251973ab168a44a511dbd1",
+    "deep_gemm/include/deep_gemm/cute_free/arch/ppu_tc01_copy.cuh": "ff92fd785fa41d00b58d0bcbf4d2474fe761c61effd5eb223523ef176c9176c5",
+    "deep_gemm/include/deep_gemm/cute_free/arch/ppu_tc02_copy.cuh": "1af63b251db6f2796fa5c0bd3b44bb5a919af8c0af9fd5837094eec81497e1d1"
+  },
+  "binary_sha256": "826bf210cbfa9c283bb1e4bfbf8c5e8ed19f9cf7e6c3467261af02e21d7e43d3",
+  "build_status": "passed",
+  "compiler": "hgcc 2.2.0-663c22",
+  "target": "ppu_15",
+  "verified_date": "2026-12-07",
+  "kernel_templates": 240,
+  "pasm_count_failures": 0,
+  "cpu_regression_tests": 12,
+  "not_verified": [
+    "real-card execution and correctness",
+    "runtime acceptance of 20/24/28/32 warps or 192/224/256KiB dynamic shared memory",
+    "physical throughput peak or port independence"
+  ],
+  "analysis_script_sha256_after_CPU_tests": "3bc28819a6c1485aaa25046842fd4a290aca425da424c3fcb33600fddc6c6918",
+  "note": "Native device/host executable compiled from recorded source_sha256; later analysis-only balance classification changes covered by CPU tests."
+}

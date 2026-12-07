@@ -84,7 +84,7 @@ python gemm_calibration/native.py collect results-gemm-acu \
   --clock-mhz 1300 --clock-note '见同次dmon' --acu --acu-cache none
 ```
 
-`manifest.json` 保留失败、compiler/inventory、二进制哈希；每个 case 在 steps=32/128/512 下各取七次样本，每样本五次 launch。固定初始化、输出、launch 开销用斜率剥离。源码使用同样频率的 block barrier；U 和 slots 扫描用于检验循环开销及 ILP，而非把一个长依赖链当峰值测试。
+`manifest.json` 保留失败、compiler/inventory、二进制哈希；每个 case 在 steps=32/128/512 下各取七次样本，每样本五次 launch。固定初始化、输出、launch 开销用斜率剥离。当前v3把初始化/最终同步放在循环外；U只延长运行，slots与warp扫描用于检验并发供给，read_batches独立改变读写比例。
 
 ## 4. 原生实验怎么解释
 
@@ -95,9 +95,9 @@ python gemm_calibration/native.py collect results-gemm-acu \
 每个外循环步的计数：
 
 ```text
-ldmatrix 逻辑读字节 = blocks × warps × U × slots × 512
+ldmatrix 逻辑读字节 = blocks × warps × U × slots × read_batches × 512
 scalar 逻辑读字节   = blocks × warps × U × slots × 32 × 16
-AIU 写入 TSM 字节   = blocks × copies × height × 64 × 2
+AIU 写入 TSM 字节   = blocks × copies × height × 64 × 2 × U
 ```
 
 512 B = 一个 warp 的 32 lanes × 每 lane 4 个32位寄存器。same=1 时多个 warp 读同一片段，**逻辑字节仍按每条指令计算**，不要先除以 warp 数把待验证的广播当结论。scalar 与 ldmatrix 的地址布局不同，二者差异也包含 bank/swizzle 影响。
@@ -130,7 +130,7 @@ AIU 写入 TSM 字节   = blocks × copies × height × 64 × 2
 - 首先要求 T0 明显小于 Tr/Tw；否则增大每步工作，不能盲目相减。
 - Tm 接近 max(Tr,Tw)：支持存在重叠，不足以单独证明两个独立 SRAM 口。
 - Tm 接近 Tr+Tw−T0：与共享服务瓶颈相容，但也可能是 wait/发射串行。
-- 扫描读写比例（U/slots/height/copies），结合 AIU/TSM 事务与 PASM wait 排除串行原因后，再决定模型用共享预算还是分别的带宽约束。
+- 扫描读写比例（read_batches/slots/height/copies；U同时放大两侧，不能调比例），结合 AIU/TSM 事务与 PASM wait 排除串行原因后，再决定模型用共享预算还是分别的带宽约束。
 
 AIU 从 global 取数也受上游缓存限制。1/64/512 MiB 只是工作集配置，不能直接命名为 L2/LLC/HBM 命中实验。用本次 ACU 各层 miss/bytes 证明热状态；优先比较下游 TSM 不被上游卡住的点，再研究上游路径。
 

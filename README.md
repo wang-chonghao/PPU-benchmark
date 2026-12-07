@@ -1,5 +1,7 @@
 # PPU 1.5 单卡校准 benchmark
 
+新增 [关键参数补测 v3](docs/CRITICAL_PARAMETER_FOLLOWUP.md)：矩阵读饱和扫描、可独立调读写比的竞争测试、AIU批深度，以及12组GEMM搬运/流水对照。含完整内网命令、失败处理和参数判读。
+
 TSM 矩阵带宽测试已修订为 [v2 地址流与 PASM 验收方案](docs/TSM_STREAM_V2.md)。旧版重复读取的源码计数失效；新版必须核对最终机器码后才能输出带宽候选。
 
 新增 [DeepSeek v4.1 同源算子实卡套件](docs/DEEPSEEK_V41.md)：固定版本 DeepSeek
@@ -199,3 +201,7 @@ python gemm_calibration/native.py plan --suite smoke --cus 39
 
 
 详细结果判读与参数登记步骤见 [结果判读配方](docs/GEMM_RESULT_RECIPE.md)。`gemm_calibration/report.py` 在内网生成参数候选与 GEMM MFU 表，不需要上传原始数据。
+
+最新补测入口：[关键参数补测 v3](docs/CRITICAL_PARAMETER_FOLLOWUP.md)，包含矩阵读饱和扫描、读写平衡竞争和 AIU 深度；[编译器审计](docs/GEMM_COMPILER_AUDIT.md) 解释旧 TileLang 候选与手写 DSL 的差异。
+
+[显式寄存器预取 GEMM](docs/ALIGNED_GEMM.md) 提供 FP16/BF16 原生 C++ 对照、离线编译/PASM 检查、实卡数值校验与热态 MFU。已通过离线编译，尚未实卡执行；不是旧 8 级寄存器 DSL 的等价落地。

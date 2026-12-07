@@ -116,7 +116,7 @@ same_over_distinct = 同地址斜率 / 不同地址斜率
 筛 `parameter=aiu_path_effective_rate`。本测试测到的是 global→TSM 的端到端有效吞吐，不是已经分离的“L2→TSM物理峰值”。
 
 ```text
-AIU每步字节 = blocks×copies×height×64×2
+AIU每步字节 = blocks×copies×height×64×2×U
 AIU有效B/cycle = 每步字节/(slope_us×MHz)
 ```
 

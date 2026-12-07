@@ -8,6 +8,9 @@ CASES={
  'tl-k32s4':dict(tile=[256,256,32],stages=4,threads=512),
  'tl-k16s8':dict(tile=[256,256,16],stages=8,threads=512),
  'tl-k64s2':dict(tile=[256,256,64],stages=2,threads=512),
+ 'tl-k16s2':dict(tile=[256,256,16],stages=2,threads=512),
+ 'tl-k16s4':dict(tile=[256,256,16],stages=4,threads=512),
+ 'tl-k32s2':dict(tile=[256,256,32],stages=2,threads=512),
  'dg-auto':dict(backend='official_native_cpp_auto'),
 }
 def save(p,x):p.write_text(json.dumps(x,indent=2,ensure_ascii=False,allow_nan=False)+'\n',encoding='utf-8')

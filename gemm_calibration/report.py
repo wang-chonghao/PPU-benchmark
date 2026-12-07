@@ -25,9 +25,9 @@ def native_rows(root):
         if mode in (1,2):
             u16=find(p,unroll=16);u64=find(p,unroll=64)
             if not u16 or not u64 or not close(u64[field] or 0,u16[field] or 0):reasons.append('unroll_plateau_missing')
-            prev={4:1,16:4}.get(p['slots']);q=find(p,slots=prev) if prev else None
+            prev={4:1,8:4,16:8}.get(p['slots']);q=find(p,slots=prev) if prev else None
             if not q or not close(rate or 0,q[field] or 0):reasons.append('slot_plateau_missing')
-            prevw={4:1,8:4,16:8}.get(p['warps']);q=find(p,warps=prevw) if prevw else None
+            prevw=p['warps']-1 if 2<=p['warps']<=16 else {20:16,24:20,28:24,32:28}.get(p['warps']);q=find(p,warps=prevw) if prevw else None
             if not q or not close(rate or 0,q[field] or 0):reasons.append('warp_plateau_missing')
         else:
             prev={4:1,8:4}.get(p['copies']);q=find(p,copies=prev) if prev else None

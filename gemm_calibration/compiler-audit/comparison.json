@@ -1,0 +1,117 @@
+[
+  {
+    "case": "tl-k16s8",
+    "main_iterations": 249,
+    "loop_assembly_lines": [
+      696,
+      821
+    ],
+    "vregs": 176,
+    "stack_bytes": 0,
+    "private_en": 0,
+    "per_warp_mma": 4096,
+    "per_warp_matrix_loads": 2048,
+    "per_cta_barrier_rounds": 767,
+    "per_main_iteration": {
+      "vmem.ld.b32x4": 1,
+      "vmem.fence.blk": 1,
+      "s.blksyn.defer": 3,
+      "tsm.st.b32x4": 1,
+      "vmem.aiu.ld.tsm.l0.p0.2d.b8.kp1.pref128": 1,
+      "vmem.acp.commit.grp": 1,
+      "tsm.ld.mat.b32x4": 4,
+      "tsm.ld.swzl.b32x4.trans_b16": 4,
+      "v.mma.f32.bf16.m16n16k16": 16
+    },
+    "files": {
+      "kernel.hg": "825bd37b407e394e3f8e9b3fc54a65cd4ef00d12e678c4730c9f36371492dc81",
+      "kernel.hgbin": "a9d39dee75b1c5e56779ea4ab416a508b436bc91f80b80aa31ff24b9eccdf654",
+      "official.pasm": "bfb7bc5755d5e86c44841431ab3e33a2370dd47836e06a204e0c5403996428da",
+      "device.tir": "beb3059e1ef4ffaa7461a91b233bacecf1963903d5811c0c1907ef12565cfc67"
+    }
+  },
+  {
+    "case": "tl-k32s4",
+    "main_iterations": 125,
+    "loop_assembly_lines": [
+      352,
+      546
+    ],
+    "vregs": 248,
+    "stack_bytes": 0,
+    "private_en": 0,
+    "per_warp_mma": 4096,
+    "per_warp_matrix_loads": 2048,
+    "per_cta_barrier_rounds": 253,
+    "per_main_iteration": {
+      "s.blksyn.defer": 2,
+      "vmem.aiu.ld.tsm.l0.p0.2d.b8.kp1.pref128": 2,
+      "vmem.acp.commit.grp": 1,
+      "tsm.ld.swzl.b32x4.trans0": 8,
+      "tsm.ld.swzl.b32x4.trans_b16": 8,
+      "v.mma.f32.bf16.m16n16k16": 32
+    },
+    "files": {
+      "kernel.hg": "c208d8ededa38c5fde3071fb332505d0011fe51c017e33ca8558a12a4ec20b85",
+      "kernel.hgbin": "9852fc7bc2cd50c614fb08b5ce8f054410bb5bdbac90f31d9c540522bd2d6eb2",
+      "official.pasm": "68d0fa919187b7ef0cf49a57c0fd5db4d2f17b70c34884a26bef7f9e63a9e9f7",
+      "device.tir": "4faf76be3d74539e90302f32921c8f85ebfd7abab2620661fecaef5895983f6e"
+    }
+  },
+  {
+    "case": "tl-k64s2",
+    "main_iterations": 63,
+    "loop_assembly_lines": [
+      290,
+      712
+    ],
+    "vregs": 240,
+    "stack_bytes": 0,
+    "private_en": 0,
+    "per_warp_mma": 4096,
+    "per_warp_matrix_loads": 2048,
+    "per_cta_barrier_rounds": 127,
+    "per_main_iteration": {
+      "s.blksyn.defer": 2,
+      "vmem.aiu.ld.tsm.l0.p0.2d.b8.kp1.pref128": 2,
+      "vmem.acp.commit.grp": 1,
+      "tsm.ld.swzl.b32x4.trans0": 16,
+      "tsm.ld.swzl.b32x4.trans_b16": 16,
+      "v.mma.f32.bf16.m16n16k16": 64
+    },
+    "files": {
+      "kernel.hg": "14c02fec31355f26997d0a207d607e1296086567d757df5e130b3999f67214a0",
+      "kernel.hgbin": "770355323398db8d3aec69d4ab7e6891de3f14ea7013650bb90ed0fb6d8bcc3b",
+      "official.pasm": "47fd1f10db32c423c5f8a8fc51d3aa15c082884815f5497172aee0d0fa1bf33c",
+      "device.tir": "122244f9bc6ae4ed3de209a481df0703d1226aee088cd01125352b84551385bc"
+    }
+  },
+  {
+    "case": "tl-base128",
+    "main_iterations": 126,
+    "loop_assembly_lines": [
+      328,
+      567
+    ],
+    "vregs": 224,
+    "stack_bytes": 0,
+    "private_en": 0,
+    "per_warp_mma": 4096,
+    "per_warp_matrix_loads": 2048,
+    "per_cta_barrier_rounds": 254,
+    "per_main_iteration": {
+      "s.blksyn.defer": 2,
+      "vmem.aiu.ld.tsm.l0.p0.2d.b8.kp1.pref128": 2,
+      "vmem.acp.commit.grp": 1,
+      "tsm.ld.swzl.b32x4.trans0": 8,
+      "tsm.ld.swzl.b32x4.trans_b16": 8,
+      "v.mma.f32.bf16.m16n16k16": 32
+    },
+    "files": {
+      "kernel.hg": "586615d95e68b7f8c6a28a51670c5b4f17a45bba92280e5118af02a7da200cc9",
+      "kernel.hgbin": "37438c0bea501a45966ea1f31d09e649f60c3ccb1a0682028c80286cdd729b01",
+      "official.pasm": "ebd829aa2dcd71125f1f3746743be37d5b5a75daa0041edd12ac60eb534bc020",
+      "device.tir": "7a138906c12c2f7942e7844056d09d69db7b28ec0be86a1e6d65397e8ea6c78b"
+    }
+  }
+]

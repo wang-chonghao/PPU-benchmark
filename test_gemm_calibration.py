@@ -33,12 +33,15 @@ class Tests(unittest.TestCase):
     for steps in c['steps']:
      with (dest/(c['id']+'-'+str(steps)+'.stdout')).open('w',newline='') as f:
       w=csv.DictWriter(f,fieldnames=['us','local_bytes']);w.writeheader()
-      for sample in range(7):w.writerow(dict(us=3+steps*(c['params']['mode']+1)*.01,local_bytes=0))
+      for sample in range(7):w.writerow(dict(us=3 if c['params']['mode']==0 else 3+steps*(c['params']['mode']+1)*.01,local_bytes=0))
    (dest/'manifest.json').write_text(json.dumps(dict(protocol=n.PROTOCOL,binary_sha256='test-binary',clock_mhz=1300,cases=cases)))
    (dest/'pasm-review.json').write_text(json.dumps(dict(protocol=n.PROTOCOL,binary_sha256='test-binary',approved_case_ids=[c['id'] for c in cases],evidence='test fixture')))
    n.analyze(SimpleNamespace(out=dest))
    comparisons=json.loads((dest/'matched_controls.json').read_text())
    self.assertEqual({x['kind'] for x in comparisons},{'read_write_contention','same_vs_distinct'})
+   contention=next(x for x in comparisons if x['kind']=='read_write_contention')
+   self.assertFalse(contention['empty_control_usable'])
+   self.assertIsNone(contention['mixed_over_sum_minus_empty'])
    rows=json.loads((dest/'analysis.json').read_text())
    self.assertTrue(all('effective_throughput_not_automatic_peak' in r['flags'] for r in rows))
    # A rebuild invalidates approval; timing is still retained but rates/claims stop.
@@ -50,6 +53,19 @@ class Tests(unittest.TestCase):
  def test_aiu_repeats_every_runtime_batch(self):
   p=dict(blocks=1,warps=8,unroll=4,slots=4,mode=4,height=64,copies=2)
   self.assertEqual(n.work(p)['aiu_bytes_per_step'],4*2*64*128)
+  original=n.work(p);p['read_batches']=8
+  self.assertEqual(n.work(p)['logical_read_bytes_per_step'],8*original['logical_read_bytes_per_step'])
+  self.assertEqual(n.work(p)['aiu_bytes_per_step'],original['aiu_bytes_per_step'])
+ def test_followup_plans_and_storage_limits(self):
+  sat=n.plan('matrix-saturation',39)
+  self.assertEqual(len(sat),120)
+  self.assertIn(32,{c['params']['warps'] for c in sat})
+  for suite in ('matrix-saturation','balanced-contention','aiu-depth'):
+   for c in n.plan(suite,39):
+    p=c['params'];w=p['warps'];size=max(16,w)*8192+(0 if w==32 and p['mode']<3 else 32768)
+    self.assertLessEqual(size,256*1024)
+  self.assertEqual(len(n.plan('balanced-contention',39)),180)
+  self.assertEqual(len(n.plan('aiu-depth',39)),63)
  def test_pasm_inventory_rejects_loads_outside_loop(self):
   audit=load('audit_pasm')
   header='.section .text.kernel._Z5probeILi4ELi1ELi64ELi1EEvTEST\n'
