@@ -6,7 +6,7 @@ H=Path(__file__).resolve().parent
 
 def load(name):
  spec=importlib.util.spec_from_file_location(name,H/'gemm_calibration'/f'{name}.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
-n=load('native');g=load('gemm')
+n=load('native');g=load('gemm');report=load('report')
 class Tests(unittest.TestCase):
  def test_counts_are_instruction_operand_bytes(self):
   p=dict(blocks=1,warps=16,unroll=1,slots=8,mode=1,height=64,copies=1)
@@ -40,6 +40,26 @@ class Tests(unittest.TestCase):
    self.assertEqual({x['kind'] for x in comparisons},{'read_write_contention','same_vs_distinct'})
    rows=json.loads((dest/'analysis.json').read_text())
    self.assertTrue(all('effective_throughput_not_automatic_peak' in r['flags'] for r in rows))
+ def test_report_recomputes_mfu_from_samples(self):
+  with tempfile.TemporaryDirectory() as td:
+   p=Path(td)/'result.json'
+   p.write_text(json.dumps(dict(status='passed',case='test',shape=[4096]*3,peak_tflops=415.3344,
+                               hot_us=[500,499,501],after_scrub_us=[601,600,599],hot=dict(mfu=999))))
+   rows=report.gemm_rows([p]);self.assertAlmostEqual(rows[0]['us'],500)
+   self.assertAlmostEqual(rows[0]['MFU_percent'],2*4096**3/500/1e6/415.3344*100)
+ def test_acu_requires_complete_call_scope(self):
+  with tempfile.TemporaryDirectory() as td:
+   p=Path(td)/'calls.csv'
+   p.write_text('result_path,sample_id,call_us,thermal,complete_call_verified,evidence\na.json,1,5,cold,false,report\n')
+   with self.assertRaises(ValueError):report.acu_rows(p)
+ def test_report_does_not_promote_smoke_to_peak(self):
+  with tempfile.TemporaryDirectory() as td:
+   p=Path(td);c=n.plan('smoke',39)[1]
+   (p/'analysis.json').write_text(json.dumps([dict(id=c['id'],params=c['params'],r2=1,
+        flags=[],scope='single_CU',logical_read_B_per_cycle=128,aiu_B_per_cycle=0)]))
+   row=report.native_rows(p)[0]
+   self.assertEqual(row['status'],'LOWER_BOUND_OR_RETEST')
+   self.assertIn('plateau_missing',row['reasons'])
  def test_gemm_contract(self):
   for c in g.CASES.values():
    if 'tile' in c:

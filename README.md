@@ -194,3 +194,6 @@ python gemm_calibration/native.py plan --suite smoke --cus 39
 ```
 
 默认硬件参数不自动更新；本轮原始数据和报告只保留在内网。
+
+
+详细结果判读与参数登记步骤见 [结果判读配方](docs/GEMM_RESULT_RECIPE.md)。`gemm_calibration/report.py` 在内网生成参数候选与 GEMM MFU 表，不需要上传原始数据。

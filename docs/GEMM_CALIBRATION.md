@@ -207,3 +207,6 @@ MFU = achieved_TFLOPS / peak_TFLOPS
 | decision | 可用候选 / 只有下界 / 需PASM核验 / 实验失败；不得仅凭时间贴近GTSim定参 |
 
 主输出：`summary.csv/json`（整算子）、每例 `result.json`、TileLang IR和源码、native `manifest.json/analysis.json`、ACU与PASM。失败日志单独保留。没有真实设备的环境只可运行 `python test_gemm_calibration.py` 做 CPU 侧计划/单位/公式检查，不能声称内核已通过 SDK 编译或实卡验收。
+
+
+详细结果判读与参数登记步骤见 [结果判读配方](GEMM_RESULT_RECIPE.md)。`gemm_calibration/report.py` 在内网生成参数候选与 GEMM MFU 表，不需要上传原始数据。

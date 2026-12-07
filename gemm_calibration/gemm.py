@@ -50,7 +50,7 @@ def main():
     a.out.mkdir(parents=True,exist_ok=False)
     os.environ['TILELANG_CACHE_DIR']=str(a.out.resolve()/'tilelang-cache');os.environ['TILELANG_DISABLE_CACHE']='1'
     record=dict(case=a.case,shape=a.shape,dtype=a.dtype,output_dtype='float32',clock_mhz=a.clock_mhz,clock_note=a.clock_note,
-                environment={k:v for k,v in os.environ.items() if k.startswith('DG_') or k=='SAIL_DEEPGEMM_LUT_PATH'},cu_count=a.cu_count,status='started',source_sha256=sha(Path(__file__)),visibility=os.environ.get('CUDA_VISIBLE_DEVICES'))
+                environment={k:v for k,v in os.environ.items() if k.startswith('DG_') or k=='SAIL_DEEPGEMM_LUT_PATH'},cu_count=a.cu_count,flops_per_cu_cycle=a.fp16_flops_per_cu_cycle,status='started',source_sha256=sha(Path(__file__)),visibility=os.environ.get('CUDA_VISIBLE_DEVICES'))
     try:
         import torch
         torch.cuda.set_device(0)
