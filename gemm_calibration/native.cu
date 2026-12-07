@@ -1,5 +1,5 @@
 // PPU SDK only. Uses the pinned official native tc02/AIU wrappers, not PTX MMA emulation.
-#include "../probe_common.cuh"
+#include "native_common.cuh"
 #include <cutlass/arch/memory_ppu.h>
 #include <deep_gemm/cute_free/arch/ppu_tc02_copy.cuh>
 #include <algorithm>
@@ -61,24 +61,24 @@ void execute(int blocks,int warps,int steps,int mode,int same,int mib,bool profi
     int tiles=std::max(1,(mib*1024*1024)/(H*64*2));
     size_t count=size_t(tiles)*H*64;
     BF* input;uint32_t* output;
-    CHECK(cudaMalloc(&input,count*2));
+    CHECK(hggcMalloc(&input,count*2));
     std::vector<uint16_t> host(count,0x3f80);
-    CHECK(cudaMemcpy(input,host.data(),count*2,cudaMemcpyHostToDevice));
+    CHECK(hggcMemcpy(input,host.data(),count*2,hggcMemcpyHostToDevice));
     size_t words=size_t(blocks)*warps*32*Slots*4;
-    CHECK(cudaMalloc(&output,words*4));
+    CHECK(hggcMalloc(&output,words*4));
     auto launch=[&](){probe<U,Slots,H><<<blocks,warps*32>>>(input,output,steps,mode,same,tiles,copies);};
-    launch();CHECK(cudaDeviceSynchronize());
+    launch();CHECK(hggcDeviceSynchronize());
     std::vector<uint32_t> result(words);
-    CHECK(cudaMemcpy(result.data(),output,words*4,cudaMemcpyDeviceToHost));
+    CHECK(hggcMemcpy(result.data(),output,words*4,hggcMemcpyDeviceToHost));
     for(auto v:result)if(v!=0x3f803f80u){std::fprintf(stderr,"fragment/copy validation failed: %08x\n",v);std::exit(2);}
-    cudaFuncAttributes attrs;CHECK(cudaFuncGetAttributes(&attrs,probe<U,Slots,H>));
-    int occupancy;CHECK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&occupancy,probe<U,Slots,H>,warps*32,0));
+    hggcFuncAttributes attrs;CHECK(hggcFuncGetAttributes(&attrs,probe<U,Slots,H>));
+    int occupancy;CHECK(hggcOccupancyMaxActiveBlocksPerMultiprocessor(&occupancy,probe<U,Slots,H>,warps*32,0));
     if(profile){capture_one(launch);}else{
-        for(int i=0;i<5;++i)launch();CHECK(cudaDeviceSynchronize());
+        for(int i=0;i<5;++i)launch();CHECK(hggcDeviceSynchronize());
         std::puts("sample,steps,us,registers_per_thread,local_bytes,shared_bytes,occupancy_blocks,check");
         for(int i=0;i<7;++i)std::printf("%d,%d,%.9f,%d,%zu,%zu,%d,passed\n",i,steps,elapsed(launch,5),attrs.numRegs,attrs.localSizeBytes,attrs.sharedSizeBytes,occupancy);
     }
-    CHECK(cudaFree(output));CHECK(cudaFree(input));
+    CHECK(hggcFree(output));CHECK(hggcFree(input));
 }
 template<int U,int S> void height(int h,int b,int w,int n,int m,int a,int size,bool p,int copies){
     if(h==16)execute<U,S,16>(b,w,n,m,a,size,p,copies);

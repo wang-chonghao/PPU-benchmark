@@ -45,7 +45,7 @@ def work(p):
 def collect(a):
     a.out.mkdir(parents=True,exist_ok=False)
     manifest=dict(clock_mhz=a.clock_mhz,clock_note=a.clock_note,cu_count=a.cus,visibility=os.environ.get('CUDA_VISIBLE_DEVICES'),
-                  source_sha256={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in [HERE/'native.cu',Path(__file__)]},cases=[])
+                  source_sha256={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in [HERE/'native.cu',HERE/'native_common.cuh',Path(__file__)]},cases=[])
     def logged(cmd,name):
         save(a.out/(name+'.command.json'),list(map(str,cmd)))
         with (a.out/(name+'.stdout')).open('w') as out,(a.out/(name+'.stderr')).open('w') as err:
@@ -56,13 +56,16 @@ def collect(a):
         manifest['deepgemm_commit']=revision
         manifest['submodules']=subprocess.check_output(['git','-C',str(a.deepgemm_root),'submodule','status','--recursive'],text=True)
         manifest['upstream_headers']={str(p.relative_to(a.deepgemm_root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (a.deepgemm_root/'deep_gemm/include/deep_gemm/cute_free/arch').glob('*.cuh')}
-        for name,cmd in [('compiler',[a.compiler,'--version']),('inventory',['ppu-smi','-q'])]:logged(cmd,name)
+        logged([a.compiler,'--version'],'compiler')
+        if a.command=='collect':logged(['ppu-smi','-q'],'inventory')
         lib=a.deepgemm_root/'third-party/actlize_v1.0.0/include'
         if not (lib/'cutlass/bfloat16.h').exists():raise ValueError('missing actlize submodule; initialize on external machine before transfer')
         exe=a.out.resolve()/'native'
-        logged([a.compiler,'-O3','-std=c++17','-arch='+a.arch,'-I'+str(lib.resolve()),
+        logged([a.compiler,'-O3','-std=c++17','-arch='+a.arch,'-x','hg','-I'+str(lib.resolve()),
                 '-I'+str((a.deepgemm_root/'deep_gemm/include').resolve()),HERE/'native.cu','-o',exe],'build')
         manifest['binary_sha256']=hashlib.sha256(exe.read_bytes()).hexdigest()
+        manifest['build_status']='passed'
+        if a.command=='build':return 0
         cases=plan(a.suite,a.cus)
         if a.case:
             unknown=set(a.case)-{c['id'] for c in cases}
@@ -133,15 +136,15 @@ def analyze(a):
 
 def main():
     p=argparse.ArgumentParser();sub=p.add_subparsers(dest='command',required=True)
-    for command in ('plan','collect'):
+    for command in ('plan','build','collect'):
         q=sub.add_parser(command);q.add_argument('--suite',choices=['smoke','matrix','contention','all'],default='smoke');q.add_argument('--cus',type=int,default=39)
-        if command=='collect':
-            q.add_argument('out',type=Path);q.add_argument('--deepgemm-root',type=Path,required=True);q.add_argument('--compiler',default='nvcc');q.add_argument('--arch',default='sm_89');q.add_argument('--clock-mhz',type=float,required=True);q.add_argument('--clock-note',required=True);q.add_argument('--timeout',type=int,default=1200);q.add_argument('--case',action='append');q.add_argument('--acu',action='store_true');q.add_argument('--acu-cache',default='none',choices=['none','all'])
+        if command in ('build','collect'):
+            q.add_argument('out',type=Path);q.add_argument('--deepgemm-root',type=Path,required=True);q.add_argument('--compiler',default='hgcc');q.add_argument('--arch',default='ppu_15');q.add_argument('--clock-mhz',type=float,required=command=='collect');q.add_argument('--clock-note',required=command=='collect');q.add_argument('--timeout',type=int,default=1200);q.add_argument('--case',action='append');q.add_argument('--acu',action='store_true');q.add_argument('--acu-cache',default='none',choices=['none','all'])
     q=sub.add_parser('analyze');q.add_argument('out',type=Path)
     a=p.parse_args()
     if a.command=='plan':print(json.dumps(plan(a.suite,a.cus),indent=2))
-    elif a.command=='collect':
-        if a.cus<=0 or a.clock_mhz<=0:p.error('positive CU count and measured frequency required')
+    elif a.command in ('build','collect'):
+        if a.cus<=0 or (a.command=='collect' and a.clock_mhz<=0):p.error('positive CU count and measured frequency required')
         sys.exit(collect(a))
     else:analyze(a)
 if __name__=='__main__':main()

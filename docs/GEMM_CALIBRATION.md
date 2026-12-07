@@ -30,6 +30,8 @@ git submodule update --init --recursive
 
 将整个目录（包括子模块和 .git）通过批准的方式带入容器。原生测试使用官方 `deep_gemm/include/.../ppu_tc02_copy.cuh` 包装器，包含实际 `ppu.tc02.ldmatrix.swzl...` 与 `ppu.cp.async.aiu...` 指令，不用兼容 PTX MMA 片段数去猜硬件工作量。依赖 `third-party/actlize_v1.0.0/include`。许可证遵循官方仓；本仓通过 include 引用，不复制改造官方内核。
 
+沿用原有 SDK 容器，不改驱动或全局环境。旧 `run.py` / `supplement.py` 仍用 `nvcc + sm_89`；TileLang 仍用 `tilelang.ppu.language + ppu_15 + tvm_ffi`。新增原生矩阵测试因官方头文件依赖 `hggc_bf16.h` 与 PPU ISA，必须用 **SDK 2.2+ 的 `hgcc -arch=ppu_15 -x hg`**，不能直接套用旧 CUDA 兼容命令。其事件计时、预热、结果格式与旧测试保持一致。
+
 容器内检查：
 
 ```bash
@@ -37,7 +39,8 @@ export CUDA_VISIBLE_DEVICES=0
 export DEEPGEMM_ROOT=/home/wch/DeepGEMM-for-sail  # 换成容器中的实际路径
 python -c "import torch; print(torch.__version__); print(torch.cuda.get_device_name(0)); print(torch.cuda.get_device_capability(0))"
 python -c "import tilelang; import tilelang.ppu.language; print(tilelang.__file__)"
-nvcc --version     # 必须是 SDK 的兼容编译器；可用 --compiler 指定路径
+nvcc --version     # 旧 probe/supplement 的兼容入口
+hgcc --version     # 新 native 矩阵路径需要 SDK 2.2+ 原生入口
 ppu-smi -q
 ```
 
@@ -50,6 +53,9 @@ ppu-smi -q
 以下均从 PPU-benchmark 根目录执行，输出目录必须不存在：
 
 ```bash
+python gemm_calibration/native.py build results-gemm-build \
+  --deepgemm-root "$DEEPGEMM_ROOT" --compiler hgcc --arch ppu_15
+# build 不查询设备、不运行内核；通过后再 collect。
 python gemm_calibration/native.py plan --suite smoke --cus 39
 python gemm_calibration/native.py collect results-gemm-native-smoke \
   --deepgemm-root "$DEEPGEMM_ROOT" --suite smoke --clock-mhz 1300 \
@@ -210,3 +216,7 @@ MFU = achieved_TFLOPS / peak_TFLOPS
 
 
 详细结果判读与参数登记步骤见 [结果判读配方](GEMM_RESULT_RECIPE.md)。`gemm_calibration/report.py` 在内网生成参数候选与 GEMM MFU 表，不需要上传原始数据。
+
+## 10. 实际编译验证记录（2026-12-07）
+
+新增 native 测试已在 WSL 使用现有离线 **hgcc 2.2.0-663c22 / runtime API v3 / ppu_15** 完成设备编译、汇编和主机链接；无卡 `build` 命令也通过。具体源码、上游头文件和二进制哈希见 `gemm_calibration/build-verification.json`。这不是 SDK 容器实卡验收；TileLang 生成内核和官方 DeepGEMM Python 扩展尚未完成 SDK 编译验证。CPU 测试不能代替这些检查。旧 benchmark 文件和编译入口未改动。

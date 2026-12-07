@@ -1,0 +1,34 @@
+{
+  "source_sha256": {
+    "native.cu": "cf46780f09c254447f7f04c5ca405b9b3a2e2e238dc804270110cae7fed35d3d",
+    "native_common.cuh": "1d21524ac43a087086ca625b4927fcf207d186ae9406281ee5ee6b0ef0050a74",
+    "native.py": "eb6496889260508975d2972c69b8bf305fdd9d8ba295a35a1bf40f5d8e3ab900"
+  },
+  "deepgemm_commit": "5876d9b77cc134bf9fe399d72f7b4c6cba707d23",
+  "upstream_headers": {
+    "deep_gemm/include/deep_gemm/cute_free/arch/ppu_common.cuh": "e94c73e616cc9bfd62144c647d01503a4644dd7dd2251973ab168a44a511dbd1",
+    "deep_gemm/include/deep_gemm/cute_free/arch/ppu_tc01_copy.cuh": "ff92fd785fa41d00b58d0bcbf4d2474fe761c61effd5eb223523ef176c9176c5",
+    "deep_gemm/include/deep_gemm/cute_free/arch/ppu_tc02_copy.cuh": "1af63b251db6f2796fa5c0bd3b44bb5a919af8c0af9fd5837094eec81497e1d1"
+  },
+  "binary_sha256": "76a1c79086f965374c052e68f5c5d3328eac0bc88817a2a20f3a625bb4af32e7",
+  "build_status": "passed",
+  "verified_date": "2026-12-07",
+  "environment": "WSL Linux; existing offline SDK; no PPU device or container execution",
+  "compiler": "hgcc 2.2.0-663c22, runtime API v3",
+  "target": "ppu_15",
+  "actlize_commit": "26f785df6c3056d411a070cde6ce99981ba0de7a",
+  "command": "python3 gemm_calibration/native.py build OUT --deepgemm-root DEEPGEMM_ROOT --compiler hgcc --arch ppu_15",
+  "checks": [
+    "native C++ device compilation, assembly and host link passed",
+    "build subcommand passed without a device",
+    "9 CPU regression tests passed"
+  ],
+  "not_verified": [
+    "real-card correctness and timing",
+    "TileLang generated kernels SDK compilation",
+    "official DeepGEMM Python extension build / runtime"
+  ],
+  "warnings": [
+    "upstream array_subbyte.h ignores unsupported -Wmaybe-uninitialized diagnostic"
+  ]
+}

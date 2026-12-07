@@ -17,7 +17,7 @@ def rates(m,n,k,us,peak):
     tflops=2*m*n*k/us/1e6
     return dict(tflops=tflops,mfu=tflops/peak)
 
-def tile_kernel(m,n,k,dtype,cfg,aiu):
+def tile_definition(m,n,k,dtype,cfg):
     import tilelang
     import tilelang.ppu.language as T
     bm,bn,bk=cfg['tile'];stages=cfg['stages'];threads=cfg['threads']
@@ -34,6 +34,11 @@ def tile_kernel(m,n,k,dtype,cfg,aiu):
                 T.copy(B[ki*bk,bx*bn],b)
                 T.gemm(a,b,c)
             T.copy(c,C[by*bm,bx*bn])
+    return kernel
+
+def tile_kernel(m,n,k,dtype,cfg,aiu):
+    import tilelang
+    kernel=tile_definition(m,n,k,dtype,cfg)
     compiled=tilelang.compile(kernel,target={'kind':'ppu','arch':'ppu_15'},execution_backend='tvm_ffi',
                               pass_configs={'tl.disable_aiu_lower':not aiu,'tl.disable_ldmat_swzl':False})
     return kernel,compiled
