@@ -6,6 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from supplement import linear_fit
 HERE=Path(__file__).resolve().parent
 PIN='5876d9b77cc134bf9fe399d72f7b4c6cba707d23'
+PROTOCOL='tsm-stream-v2'
 def save(path,x):path.write_text(json.dumps(x,indent=2,ensure_ascii=False,allow_nan=False)+'\n',encoding='utf-8')
 def plan(suite,cus):
     configs=[]
@@ -33,18 +34,18 @@ def plan(suite,cus):
                         for mode in (0,1,3,4):add(blocks=b,height=h,mib=mib,mode=mode,copies=copies)
     cases=[]
     for cfg in configs:
-        cid=hashlib.sha256(json.dumps(cfg,sort_keys=True).encode()).hexdigest()[:12]
+        cid=hashlib.sha256((PROTOCOL+json.dumps(cfg,sort_keys=True)).encode()).hexdigest()[:12]
         cases.append(dict(id=cid,params=cfg,steps=[32,128,512]))
     return cases
 
 def work(p):
     reads=p['blocks']*p['warps']*512*p['unroll']*p['slots'] if p['mode'] in (1,2,4) else 0
-    writes=p['blocks']*p['height']*64*2*p.get('copies',1) if p['mode'] in (3,4) else 0
+    writes=p['blocks']*p['height']*64*2*p.get('copies',1)*p['unroll'] if p['mode'] in (3,4) else 0
     return dict(logical_read_bytes_per_step=reads,aiu_bytes_per_step=writes)
 
 def collect(a):
     a.out.mkdir(parents=True,exist_ok=False)
-    manifest=dict(clock_mhz=a.clock_mhz,clock_note=a.clock_note,cu_count=a.cus,visibility=os.environ.get('CUDA_VISIBLE_DEVICES'),
+    manifest=dict(protocol=PROTOCOL,clock_mhz=a.clock_mhz,clock_note=a.clock_note,cu_count=a.cus,visibility=os.environ.get('CUDA_VISIBLE_DEVICES'),
                   source_sha256={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in [HERE/'native.cu',HERE/'native_common.cuh',Path(__file__)]},cases=[])
     def logged(cmd,name):
         save(a.out/(name+'.command.json'),list(map(str,cmd)))
@@ -61,10 +62,13 @@ def collect(a):
         lib=a.deepgemm_root/'third-party/actlize_v1.0.0/include'
         if not (lib/'cutlass/bfloat16.h').exists():raise ValueError('missing actlize submodule; initialize on external machine before transfer')
         exe=a.out.resolve()/'native'
-        logged([a.compiler,'-O3','-std=c++17','-arch='+a.arch,'-x','hg','-I'+str(lib.resolve()),
+        keep=a.out.resolve()/'compiler';keep.mkdir()
+        logged([a.compiler,'-O3','-std=c++17','-arch='+a.arch,'-x','hg','--keep','--keep-dir',keep,'-I'+str(lib.resolve()),
                 '-I'+str((a.deepgemm_root/'deep_gemm/include').resolve()),HERE/'native.cu','-o',exe],'build')
         manifest['binary_sha256']=hashlib.sha256(exe.read_bytes()).hexdigest()
         manifest['build_status']='passed'
+        logged(['hgobjdump','--dump-isa',exe],'pasm')
+        logged(['hgobjdump','--dump-resource-usage=all',exe],'resources')
         if a.command=='build':return 0
         cases=plan(a.suite,a.cus)
         if a.case:
@@ -95,6 +99,11 @@ def collect(a):
 
 def analyze(a):
     manifest=json.loads((a.out/'manifest.json').read_text());result=[]
+    # Fail closed: old source-level byte counts were invalidated by PASM.
+    audit_path=a.out/'pasm-review.json'
+    audit=json.loads(audit_path.read_text()) if audit_path.exists() else {}
+    verified=(manifest.get('protocol')==PROTOCOL and audit.get('protocol')==PROTOCOL
+              and bool(manifest.get('binary_sha256')) and audit.get('binary_sha256')==manifest.get('binary_sha256'))
     for case in manifest['cases']:
         if case['status']!='passed':continue
         points=[];attrs=[]
@@ -103,12 +112,16 @@ def analyze(a):
             points.append((n,statistics.median(float(r['us']) for r in rows)));attrs+=rows
         slope,intercept,r2=linear_fit(points)
         p=case['params'];counts=work(p)
-        flags=['PASM_retained_load_count_and_opcode_required','effective_throughput_not_automatic_peak']
+        approved=verified and case['id'] in audit.get('approved_case_ids',[]) and bool(audit.get('evidence'))
+        flags=['effective_throughput_not_automatic_peak']
+        if not approved:flags.append('PASM_review_missing_or_stale')
+        if manifest.get('protocol')!=PROTOCOL:flags.append('legacy_source_counts_invalidated')
         if r2<.99 or slope<=0:flags.append('fit_rejected')
         if any(int(r['local_bytes'])>0 for r in attrs):flags.append('local_memory_spill_or_stack_requires_review')
         result.append(dict(id=case['id'],params=p,points=points,slope_us=slope,intercept_us=intercept,r2=r2,**counts,
-                           logical_read_B_per_cycle=(counts['logical_read_bytes_per_step']/slope/manifest['clock_mhz'] if slope>0 else None),
-                           aiu_B_per_cycle=(counts['aiu_bytes_per_step']/slope/manifest['clock_mhz'] if slope>0 else None),
+                           pasm_verified=approved,
+                           logical_read_B_per_cycle=(counts['logical_read_bytes_per_step']/slope/manifest['clock_mhz'] if slope>0 and approved else None),
+                           aiu_B_per_cycle=(counts['aiu_bytes_per_step']/slope/manifest['clock_mhz'] if slope>0 and approved else None),
                            scope='single_CU' if p['blocks']==1 else 'device_total_not_per_CU',flags=flags))
     save(a.out/'analysis.json',result)
     # Explicit matched controls; do not infer physical port topology from ratios alone.
@@ -120,14 +133,14 @@ def analyze(a):
         if r['params']['mode']==1:by_same[key(r['params'],{'same'})][r['params']['same']]=r
     comparisons=[]
     for group in by_mode.values():
-        if all(m in group for m in (0,1,3,4)):
+        if all(m in group and group[m]['pasm_verified'] for m in (0,1,3,4)):
             t={m:group[m]['slope_us'] for m in group}
             comparisons.append(dict(kind='read_write_contention',cases={m:group[m]['id'] for m in (0,1,3,4)},
                 slopes_us=t,mixed_over_max=t[4]/max(t[1],t[3]) if max(t[1],t[3])>0 else None,
                 mixed_over_sum_minus_empty=t[4]/(t[1]+t[3]-t[0]) if t[1]+t[3]>t[0] else None,
                 decision='review_PASM_waits_cache_residency_and_empty_fraction_before_assigning_port_model'))
     for group in by_same.values():
-        if 0 in group and 1 in group:
+        if 0 in group and 1 in group and all(r['pasm_verified'] for r in group.values()):
             comparisons.append(dict(kind='same_vs_distinct',distinct=group[0]['id'],same=group[1]['id'],
                 same_over_distinct=group[1]['slope_us']/group[0]['slope_us'] if group[0]['slope_us']>0 else None,
                 decision='speed_difference_does_not_by_itself_prove_broadcast'))

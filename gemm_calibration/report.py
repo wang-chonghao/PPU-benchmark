@@ -8,7 +8,7 @@ def close(a,b,tol=.05):return a>0 and b>0 and abs(a/b-1)<=tol
 def native_rows(root):
     data=json.loads((root/'analysis.json').read_text())
     def acceptable(x):
-        return x and x['r2']>=.99 and not any('spill' in f or f=='fit_rejected' for f in x['flags'])
+        return x and x.get('pasm_verified') and x['r2']>=.99 and not any('spill' in f or f=='fit_rejected' for f in x['flags'])
     def find(p,**changes):
         want=dict(p,**changes)
         return next((x for x in data if x['params']==want and acceptable(x)),None)
@@ -18,6 +18,7 @@ def native_rows(root):
         if mode not in (1,2,3):continue
         field='aiu_B_per_cycle' if mode==3 else 'logical_read_B_per_cycle'
         rate=r[field];reasons=[]
+        if not r.get('pasm_verified'):reasons.append('PASM_review_missing_or_stale')
         if not isinstance(rate,(int,float)) or not math.isfinite(rate) or rate<=0:reasons.append('invalid_rate')
         if r['r2']<.99 or 'fit_rejected' in r['flags']:reasons.append('fit_rejected')
         if any('spill' in f for f in r['flags']):reasons.append('spill_or_stack_review')

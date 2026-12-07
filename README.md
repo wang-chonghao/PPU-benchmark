@@ -1,5 +1,7 @@
 # PPU 1.5 单卡校准 benchmark
 
+TSM 矩阵带宽测试已修订为 [v2 地址流与 PASM 验收方案](docs/TSM_STREAM_V2.md)。旧版重复读取的源码计数失效；新版必须核对最终机器码后才能输出带宽候选。
+
 新增 [DeepSeek v4.1 同源算子实卡套件](docs/DEEPSEEK_V41.md)：固定版本 DeepSeek
 官方参考中的全部 6 类 TileLang kernel，12 个已有流水对齐/覆盖点和20个模型尺寸测试点。
 它们不是“阿里官方 shape”，也不覆盖整模型全部 PyTorch/通信节点。测试原样使用参考

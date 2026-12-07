@@ -34,12 +34,30 @@ class Tests(unittest.TestCase):
      with (dest/(c['id']+'-'+str(steps)+'.stdout')).open('w',newline='') as f:
       w=csv.DictWriter(f,fieldnames=['us','local_bytes']);w.writeheader()
       for sample in range(7):w.writerow(dict(us=3+steps*(c['params']['mode']+1)*.01,local_bytes=0))
-   (dest/'manifest.json').write_text(json.dumps(dict(clock_mhz=1300,cases=cases)))
+   (dest/'manifest.json').write_text(json.dumps(dict(protocol=n.PROTOCOL,binary_sha256='test-binary',clock_mhz=1300,cases=cases)))
+   (dest/'pasm-review.json').write_text(json.dumps(dict(protocol=n.PROTOCOL,binary_sha256='test-binary',approved_case_ids=[c['id'] for c in cases],evidence='test fixture')))
    n.analyze(SimpleNamespace(out=dest))
    comparisons=json.loads((dest/'matched_controls.json').read_text())
    self.assertEqual({x['kind'] for x in comparisons},{'read_write_contention','same_vs_distinct'})
    rows=json.loads((dest/'analysis.json').read_text())
    self.assertTrue(all('effective_throughput_not_automatic_peak' in r['flags'] for r in rows))
+   # A rebuild invalidates approval; timing is still retained but rates/claims stop.
+   (dest/'pasm-review.json').write_text(json.dumps(dict(protocol=n.PROTOCOL,binary_sha256='different-binary',approved_case_ids=[c['id'] for c in cases],evidence='stale')))
+   n.analyze(SimpleNamespace(out=dest))
+   rows=json.loads((dest/'analysis.json').read_text())
+   self.assertTrue(all(r['logical_read_B_per_cycle'] is None and r['aiu_B_per_cycle'] is None for r in rows))
+   self.assertEqual(json.loads((dest/'matched_controls.json').read_text()),[])
+ def test_aiu_repeats_every_runtime_batch(self):
+  p=dict(blocks=1,warps=8,unroll=4,slots=4,mode=4,height=64,copies=2)
+  self.assertEqual(n.work(p)['aiu_bytes_per_step'],4*2*64*128)
+ def test_pasm_inventory_rejects_loads_outside_loop(self):
+  audit=load('audit_pasm')
+  header='.section .text.kernel._Z5probeILi4ELi1ELi64ELi1EEvTEST\n'
+  load_line='\ttsm.ld.swzl.b32x4.trans0 vreg[0:3], [sreg1]\n'
+  good=header+'BB0_0:\n'+load_line+'\ts.wait tsmcnt(0)\n\ts.cbr.az sreg2, BB0_0\n'
+  self.assertTrue(audit.inspect(good)[0]['inventory_passed'])
+  bad=header+load_line+'BB0_0:\n\ts.cbr.az sreg2, BB0_0\n'
+  self.assertFalse(audit.inspect(bad)[0]['inventory_passed'])
  def test_report_recomputes_mfu_from_samples(self):
   with tempfile.TemporaryDirectory() as td:
    p=Path(td)/'result.json'
