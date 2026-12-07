@@ -1,0 +1,48 @@
+"""CPU-only regression checks; not a claim of PPU compilation or board execution."""
+import importlib.util,json,math,tempfile,unittest,csv
+from types import SimpleNamespace
+from pathlib import Path
+H=Path(__file__).resolve().parent
+
+def load(name):
+ spec=importlib.util.spec_from_file_location(name,H/'gemm_calibration'/f'{name}.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
+n=load('native');g=load('gemm')
+class Tests(unittest.TestCase):
+ def test_counts_are_instruction_operand_bytes(self):
+  p=dict(blocks=1,warps=16,unroll=1,slots=8,mode=1,height=64,copies=1)
+  self.assertEqual(n.work(p)['logical_read_bytes_per_step'],65536)
+  p.update(mode=4,copies=4)
+  self.assertEqual(n.work(p)['aiu_bytes_per_step'],32768)
+ def test_legal_shared_copy_slots_and_stable_ids(self):
+  for suite in ['smoke','matrix','contention','all']:
+   cases=n.plan(suite,39);self.assertEqual(len(cases),len({c['id'] for c in cases}))
+   for c in cases:self.assertLessEqual(c['params']['height']*128*c['params']['copies'],32768)
+ def test_mfu_exact_peak(self):
+  peak=39*8192*1.3e9/1e12
+  us=2*4096**3/(peak*1e6)
+  self.assertAlmostEqual(g.rates(4096,4096,4096,us,peak)['mfu'],1)
+  self.assertAlmostEqual(g.rates(4096,4096,4096,402.5004377278273,peak)['mfu'],.8221396231354369)
+ def test_slope_not_loop_latency(self):
+  slope,_,r2=n.linear_fit([(32,5+32*.2),(128,5+128*.2),(512,5+512*.2)])
+  self.assertAlmostEqual(slope,.2);self.assertAlmostEqual(r2,1)
+ def test_analysis_matches_controls_without_inventing_peak(self):
+  with tempfile.TemporaryDirectory() as td:
+   dest=Path(td);cases=n.plan('smoke',39)
+   for c in cases:
+    c['status']='passed'
+    for steps in c['steps']:
+     with (dest/(c['id']+'-'+str(steps)+'.stdout')).open('w',newline='') as f:
+      w=csv.DictWriter(f,fieldnames=['us','local_bytes']);w.writeheader()
+      for sample in range(7):w.writerow(dict(us=3+steps*(c['params']['mode']+1)*.01,local_bytes=0))
+   (dest/'manifest.json').write_text(json.dumps(dict(clock_mhz=1300,cases=cases)))
+   n.analyze(SimpleNamespace(out=dest))
+   comparisons=json.loads((dest/'matched_controls.json').read_text())
+   self.assertEqual({x['kind'] for x in comparisons},{'read_write_contention','same_vs_distinct'})
+   rows=json.loads((dest/'analysis.json').read_text())
+   self.assertTrue(all('effective_throughput_not_automatic_peak' in r['flags'] for r in rows))
+ def test_gemm_contract(self):
+  for c in g.CASES.values():
+   if 'tile' in c:
+    self.assertTrue(all(4096%v==0 for v in c['tile']))
+    self.assertEqual(c['threads']%32,0)
+if __name__=='__main__':unittest.main()

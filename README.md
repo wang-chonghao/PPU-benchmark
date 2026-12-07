@@ -181,3 +181,16 @@ python3 run.py replay results-card0 sim-out --sim ../GTSim-ppu/build/gtsim_ir
 `smoke` 用 GTSim 仓内历史 AIU 开/关样例检查工具链。`replay` 只消费本次上板保存并通过正确性检查的 TIR，核对其 SHA-256；各用例输出模拟报告、block 0 的节点流水 TSV 和全 grid 的驻留 TSV。`comparison.json` 并列给出模拟周期、按配置核心频率换算的微秒数和两种实测 event 中位数。
 
 比较时先对齐 ACU 和 TIR 的 grid、block、kernel 数、指令和搬运字节，再比较时间。把计算吞吐、依赖链和带宽微基准用于定参，预留 `gemm_multiwave` 与 `vector` 检查调整后的结果。整算子时间相近时，也要检查流水是否靠相反方向的误差抵消。
+
+
+## 2026-12-07：GEMM 专用路径校准与优化实卡对照
+
+新增 [GEMM 内网测试手册](docs/GEMM_CALIBRATION.md) 与 `gemm_calibration/`：原生 tc02 ldmatrix 吞吐、跨 warp 重复读取、AIU/TSM 读写竞争及并发深度扫描；官方 DeepGEMM BF16→FP32 GEMM；从 GTSim 分块方案回写的 TileLang 2/4/8 级流水候选。记录正确性、IR/源码、寄存器与 MFU，失败不自动替换实现。
+
+```bash
+python test_gemm_calibration.py  # CPU侧检查，不代表实卡编译验证
+python gemm_calibration/native.py plan --suite smoke --cus 39
+# 实卡环境、固定官方提交、冒烟/完整命令、ACU/PASM验收和参数判读见手册
+```
+
+默认硬件参数不自动更新；本轮原始数据和报告只保留在内网。
