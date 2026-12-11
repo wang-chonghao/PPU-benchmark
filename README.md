@@ -1,5 +1,7 @@
 # PPU 1.5 单卡校准 benchmark
 
+[4096³ TileLang GEMM 的 CE 级 L2 旁路对照](docs/AIU_L2_PAIR.md) 提供 kp1、kp6 两个用例和 ACU 核验步骤。
+
 新增 [关键参数补测 v3](docs/CRITICAL_PARAMETER_FOLLOWUP.md)：矩阵读饱和扫描、可独立调读写比的竞争测试、AIU批深度，以及12组GEMM搬运/流水对照。含完整内网命令、失败处理和参数判读。
 
 TSM 矩阵带宽测试已修订为 [v2 地址流与 PASM 验收方案](docs/TSM_STREAM_V2.md)。旧版重复读取的源码计数失效；新版必须核对最终机器码后才能输出带宽候选。

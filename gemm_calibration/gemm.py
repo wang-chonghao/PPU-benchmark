@@ -1,9 +1,14 @@
 """Same-contract official DeepGEMM and TileLang realizations of GTSim schedules."""
 import argparse,hashlib,importlib.metadata,json,math,os,statistics,subprocess,sys,time
 from pathlib import Path
+if __name__ == '__main__' and not __package__:
+    import aiu_l2
+else:
+    from gemm_calibration import aiu_l2
 HERE=Path(__file__).resolve().parent
 PIN='5876d9b77cc134bf9fe399d72f7b4c6cba707d23'
 CASES={
+ **{case:aiu_l2.CONFIG for case in aiu_l2.CASES},
  'tl-base128':dict(tile=[128,128,32],stages=3,threads=128),
  'tl-k32s4':dict(tile=[256,256,32],stages=4,threads=512),
  'tl-k16s8':dict(tile=[256,256,16],stages=8,threads=512),
@@ -54,6 +59,9 @@ def main():
     p.add_argument('--fp16-flops-per-cu-cycle',type=float,default=8192)
     p.add_argument('--deepgemm-root',type=Path);p.add_argument('--samples',type=int,default=7);p.add_argument('--repeats',type=int,default=20)
     a=p.parse_args()
+    if a.case in aiu_l2.CASES:
+        if a.shape != [4096]*3 or a.dtype != 'float16' or a.threads or a.aiu_off:
+            p.error('AIU pair requires --dtype float16, 4096^3, default threads and AIU enabled')
     if min(*a.shape,a.clock_mhz,a.cu_count,a.samples,a.repeats,a.fp16_flops_per_cu_cycle)<=0:p.error('positive sizes, frequency, peak and repetitions required')
     a.out.mkdir(parents=True,exist_ok=False)
     os.environ['TILELANG_CACHE_DIR']=str(a.out.resolve()/'tilelang-cache');os.environ['TILELANG_DISABLE_CACHE']='1'
@@ -82,7 +90,10 @@ def main():
             # The installation must have been built from the recorded checkout; see manual.
             launch_backend=lambda x,y,z:deep_gemm.bf16_gemm_nt(x,y,z)
         else:
-            prim,compiled=tile_kernel(m,n,k,a.dtype,cfg,not a.aiu_off)
+            if a.case in aiu_l2.CASES:
+                prim,compiled=aiu_l2.compile_case(tile_kernel,a.case,a.out,record)
+            else:
+                prim,compiled=tile_kernel(m,n,k,a.dtype,cfg,not a.aiu_off)
             import tilelang
             from tilelang import tvm
             record['tilelang']=dict(version=str(getattr(tilelang,'__version__','unknown')),module=tilelang.__file__)
