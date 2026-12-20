@@ -30,7 +30,7 @@ def verify(root, export=None):
         content = (root/rel).read_bytes()
         if sha(content) != digest:
             raise ValueError(f"source mismatch: {root/rel}")
-        symbols = {n.name:n for n in ast.parse(content).body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+        symbols = {n.name:n for n in (ast.parse(content).body if rel.endswith(".py") else []) if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
         for op, (path, name) in SYMBOL.items():
             if rel == path:
                 node = symbols[name]
@@ -91,7 +91,7 @@ def runtime(a):
     if not torch.cuda.is_available():
         raise RuntimeError("PPU not visible via torch.cuda")
     torch.cuda.set_device(a.device)
-    from sglang.srt.utils import is_sail
+    from sglang.srt.utils.device import is_sail
     if not is_sail():
         raise RuntimeError("SGLang does not detect a Sail PPU")
     p = torch.cuda.get_device_properties(a.device)
@@ -100,7 +100,7 @@ def runtime(a):
     keys = ("SGLANG_", "DEEP_GEMM_", "PPU_", "CUDA_")
     allowed = ("VISIBLE_DEVICES","ENABLE_JIT_DEEPGEMM","LAUNCH_BLOCKING","USE_DEEP_GEMM","JIT_DEEPGEMM_PRECOMPILE",
                "SAIL_DEEPGEMM_DENSE","SAIL_DEEPGEMM_DENSE_BF16","SAIL_DEEPGEMM_MOE")
-    return dict(versions={k:version(k) for k in ("sglang","torch","deep-gemm","tilelang","triton","sgl-kernel")},
+    return dict(versions={k:version(k) for k in ("sglang","torch","deep-gemm","tilelang","triton","sglang-kernel")},
                 python=sys.version, torch=torch.__version__, root=str(root), entries=index,
                 device=dict(name=p.name, capability=list(torch.cuda.get_device_capability(a.device)),
                             cus=p.multi_processor_count, memory_bytes=p.total_memory, ordinal=a.device),

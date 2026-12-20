@@ -3,12 +3,14 @@
 目标是在同一镜像内测量一次算子调用的热态时间，再按同一输入、同一实现与 GTSim-tile 对照。每个用例独立运行，不下载权重。这里只覆盖文本模型的部分热点算子，不能把测试时间相加作为整模型推理时间。
 
 - [shapes.csv](shapes.csv) 有 486 行用例。每行给出模型、算子、场景、镜像内函数、所有输入和主输出形状、dtype、关键参数。计数含不同形状、精度和同形状跨模型复测。
-- [sources.json](sources.json) 锁定镜像、模型配置 revision、配置哈希、维度和 25 个源码文件的 SHA-256。内网直接使用镜像自带的 SGLang、扩展和编译器。
+- [sources.json](sources.json) 锁定镜像、模型配置 revision、配置哈希、维度和 28 个源码文件的 SHA-256。内网直接使用镜像自带的 SGLang、扩展和编译器。
 - [operators.py](operators.py) 是可执行的单卡调用和独立参考计算。[catalog.py](catalog.py) 产生测试清单。实测调用镜像里的原函数。原模型类、算子实现与关联配置由脚本从容器导出到本地日志，避免跨镜像复制同名模块导致版本错配。
+
+[SDK 汇编校准与内核采集](SDK_CAPTURE.md) 单独执行，不混入热态计时。
 
 ## 给内网执行人员
 
-使用已分配的 PPU 1.5 真武 M890P 单卡容器，39 CU，144 GiB 级，torch.cuda 兼容能力 (8,9)。SDK 2.2.1，SGLang 0.5.23+v0.1.0.ppu2.2.1。固定 2026-12-18 查到的开发镜像。
+使用已分配的 PPU 1.5 真武 M890P 单卡容器，39 CU，144 GiB 级，torch.cuda 兼容能力 (8,9)。SDK 2.2.2-eda543，SGLang 1.0.0，DeepGEMM 1.1.0+v1.2.0.ppu2.2.2，sglang-kernel 0.4.11。最终层覆盖了中间层的 0.5.23，Attention 入口在 srt/hardware_backend/sail 下。固定 2026-12-18 查到的开发镜像。
 
 ```text
 egslingjun-registry.cn-wulanchabu.cr.aliyuncs.com/egslingjun-tmp/inference-xpu-pytorch-opt:v1.0.0_dev_177be136_20261218_141118

@@ -1,8 +1,8 @@
 {
   "image": "egslingjun-registry.cn-wulanchabu.cr.aliyuncs.com/egslingjun-tmp/inference-xpu-pytorch-opt:v1.0.0_dev_177be136_20261218_141118",
   "digest": "sha256:766ff20a472f5eb7b830934cea112d8c5f0f768e4a1b0cb55030d75aeb6d74bf",
-  "layer": "sha256:e6b3f1fdab440df68730cd401833bc740730a5d929d850435c40d022f180ca73",
-  "sglang": "0.5.23+v0.1.0.ppu2.2.1",
+  "layer": "sha256:8315e7fa14fa217e0cf7659f067cb9fab675b4a29db17888f311ecc4dc1ab791",
+  "sglang": "1.0.0",
   "models": {
     "v4": {
       "repo": "deepseek-ai/DeepSeek-V4-Pro-0813",
@@ -372,31 +372,34 @@
     }
   },
   "files": {
-    "kernels/ops/layernorm/mhc.py": "e04d14decb4bdcd1e7e052ed515b70f792442109f441ab3f3417d741154857a5",
+    "kernels/ops/layernorm/mhc.py": "de1e29f59b96280db946dc662b693b9472f9013671ca3bd14e4b184355e2523a",
     "kernels/ops/quantization/act_quant_tilelang.py": "4e41d0594d241f719653299929418af1ba5fa32e7b974f59d2a7f350cbf59d77",
     "srt/configs/deepseek_v41.py": "23ffdb2c0201b449963f83dca9b9783decceb57f5a1ab5bf49bbae77faddf63e",
-    "srt/configs/kimi_linear.py": "7458d9c8160d40708beaab5b6e78645d6a086476ac7c2a8de12b6e0210960244",
-    "srt/hardware_backend/ppu/attention/flash_attention.py": "0451d9964ddf27e517d8329f773c2d4e1d82f0eb3bba19873b50af26a3d6b2ff",
-    "srt/hardware_backend/ppu/attention/flash_mla.py": "f8145430ec79532b76a327eab11890078fb458fa6374a0edc1fe0fb9f022f5dd",
-    "srt/layers/activation.py": "3e1d406e7b1cf8ddb4af65f32f9998fffd1541edb8fcb5997fe73713b87bd3e3",
-    "srt/layers/attention/deepseek_v4_backend.py": "c1ab46220f2dc0e7c7283350ebd0f400ac6744dcb9c3215cc0449a98a9098bc6",
-    "srt/layers/attention/dsv4/dsv41_sparse.py": "5e8279629b02f3efa1536d479b373e726d1aeb82418d67a2d4ce50e720800e52",
-    "srt/layers/deep_gemm_tuner/utils.py": "72469d5c7f73009151a9a15a3cc053a5ed305c5bf652a4679ac929aac0f08fc9",
-    "srt/layers/deep_gemm_wrapper/compile_utils.py": "8b92aec3dfd657c4607ec478f1be4d7e7200c716c9e8f7d1ce37b75991c241ff",
-    "srt/layers/deep_gemm_wrapper/configurer.py": "c4c5e836a32abe799ed0734f1cdb3b0105c95ee47e41ffcf01670286db1e998f",
-    "srt/layers/deep_gemm_wrapper/entrypoint.py": "f21c988418fcba6b35e4abc06999582515b41b102d59e157a3bc64be559a12c9",
-    "srt/layers/layernorm.py": "dca150fc6e2c469d036633d0abd1b39d95480b8ade6c2f2e5260c6240c49d68e",
-    "srt/layers/moe/moe_runner/ppu_deepgemm_moe.py": "2e0629afb43c5dee2dbda5960d8950a7ad94e2da6683b728c132479371ee9429",
-    "srt/layers/quantization/fp8_utils.py": "93c07b08acd527f0f6b9cc33f5aacf4074629f7c9f102fcd53c1f86bb13295ee",
-    "srt/layers/quantization/mxfp4.py": "6562b59b11aafb4954e2f21ce9833da3adc06583b485d5f1ee144238f48281fc",
-    "srt/layers/quantization/ppu_mxfp4_utils.py": "24b9351f9f172339ab321a5f493351b48617227d0eb019a24dd60dcf3c569919",
-    "srt/layers/quantization/unquant.py": "20deb7cf00feee0f1371567c77aae495ab92f6dc3660d22c959ac2a9b2c1af28",
-    "srt/models/deepseek_v4.py": "5f1e417a89dea0015c991efcf10707bb804256f521f3f7add87ca5890bfac6d4",
-    "srt/models/deepseek_v4_mhc.py": "bd22e6a2cf7c1bd6e6698327fed15cf86646f311cd155020d0d6f29d4b934404",
-    "srt/models/glm4.py": "f340dbe8a78b36b4012c5b23e2f20022d0bcef6aa2fb7b2395b3d815a1c09eb4",
-    "srt/models/kimi_k3.py": "93fabc07b01d1dd13ea5088ddc98e36b87c6217ed326411e4a329b8fafb3a83b",
-    "srt/models/qwen3_5.py": "4286f5c06863de826d67f9519611a4803f4ea621c2fc2d13bfdac0a5cc674b19",
-    "srt/models/qwen3_5_text.py": "a5f1dfdfee31060e68f26264a04316142e7b5618da075284eefc2def8e3d1a38"
+    "srt/configs/kimi_linear.py": "3d466c83739d7530a81a7bda902327ea717d02a55701e50cc890b6176bfcaf12",
+    "srt/hardware_backend/sail/attention/flash_attention.py": "9c3f2aa644a61908b6017ab1dda496c67f557e73598207819ca870592da1f451",
+    "srt/hardware_backend/sail/attention/flash_mla.py": "f7e089505bd90769980f5a4f22fdce933d2d2bec37c791f55788e27e48a64932",
+    "srt/layers/activation.py": "db66b59a782ec7d37396ca4828ee67d885d48f4bfa61913cbb03f07b634c5232",
+    "srt/layers/attention/deepseek_v4_backend.py": "1ed92bf9c4607bfe1b55e331224e770c12e520a3814d559dcf06e23cf7b9f9c3",
+    "srt/layers/attention/dsv4/dsv41_sparse.py": "5bd85464931c7fc751461701b5a01d1c8856f30ad7a4768546b55f94682e97ee",
+    "srt/layers/deep_gemm_tuner/utils.py": "29965482a28a1b6117800db50e94cf412f9181c85d9d615aab18b5e7d6045344",
+    "srt/layers/deep_gemm_wrapper/compile_utils.py": "4a21f53e30d4a5a593455b326c2bddd5b71f685cfc9b448fc4a75d12f8d5e6f0",
+    "srt/layers/deep_gemm_wrapper/configurer.py": "38b38ccc3ed0a3868c875a35c155bd02b0a267ae636a3ac1e891f36bd482a827",
+    "srt/layers/deep_gemm_wrapper/entrypoint.py": "c11a7440ba9c99a06f8e473823bf66893c11af445d096086be8e7157bd912baa",
+    "srt/layers/layernorm.py": "67b37279445f71674f2921f776e41ce6a5f902b8bbef7297f22b31b4a5955ebb",
+    "srt/layers/moe/moe_runner/ppu_deepgemm_moe.py": "7979d927ebfa013f9fc325009a9eb9a912d84f37a9f45ad7e8014c175d4c92af",
+    "srt/layers/quantization/fp8_utils.py": "b3c9395226c2389fdefb80f0660f9e90748ec5908647c994d2afb4039d30f413",
+    "srt/layers/quantization/mxfp4.py": "0d64e8f67226245549cff055bdc8a90220ad9a3f65c708054b3faa715f1a88ac",
+    "srt/layers/quantization/ppu_mxfp4_utils.py": "bed979e68246a52664a8a3c70fe4856846c32b9837dbfbef20fb182d06019da1",
+    "srt/layers/quantization/unquant.py": "7d7076a84125bead0a44f0ee83d862fd5332906d8ad6e198eb1183a5d0d1c8b9",
+    "srt/models/deepseek_v4.py": "292c62067804eddb804f50d5c07efe39eadc7edbabcd70993bacb124f758cdc4",
+    "srt/models/deepseek_v4_mhc.py": "74b04ab88bccd7b4e449aa9aec18a57d87eb177f557d89ea055b0eb51560ab51",
+    "srt/models/glm4.py": "6d57485ad8602d9fbab7de1db0e3ae321f1ab484a2fc642e46ab95e9f9edc778",
+    "srt/models/kimi_k3.py": "adfe72f04d20c18632268d10e5257d0879765aa52fb6c836368258ac41108b3e",
+    "srt/models/qwen3_5.py": "a20b9d286fbd9eaa7bb763a735a64aa6b0bc3655630033add478ecf19032866d",
+    "srt/models/qwen3_5_text.py": "16d5136e1d9c5bbeaaeb2c89bdea193182f1ece7e829a199151337fa88a46878",
+    "srt/utils/device.py": "fe07fc55f3cf2bc2e3613b02e8ded1d91f05edcee87ae2800e15f4aedab0dae3",
+    "kernels/ops/activation/activation.py": "d89f759e282dfab31b15b156353309fb4f6a09bebfc4cb5fe1834fdbbdd9cb89",
+    "kernels/jit/csrc/elementwise/activation.cuh": "6a0e00da823970d14eca34d41a651826cf22966decd04f74c3433c426e593ed5"
   },
   "dtypes": {
     "bf16": "BF16 -> BF16",
@@ -414,5 +417,6 @@
     "sink": "FP32 -> FP32",
     "sparse": "BF16 Q/KV + int32 indices/lengths + FP32 sink -> BF16 O",
     "gqa": "BF16 Q/K/V + int32 offsets -> BF16 O"
-  }
+  },
+  "sdk": "2.2.2-eda543"
 }

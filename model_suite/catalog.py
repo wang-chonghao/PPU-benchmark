@@ -12,7 +12,7 @@ DG = "srt/layers/deep_gemm_wrapper/entrypoint.py"
 HC = "kernels/ops/layernorm/mhc.py"
 LN = "srt/layers/layernorm.py"
 ACT = "srt/layers/activation.py"
-PPU = "srt/hardware_backend/ppu/attention/"
+PPU = "srt/hardware_backend/sail/attention/"
 SYMBOL = {
     "bf16": (DG, "gemm_nt_bf16bf16bf16"),
     "fp8": (DG, "gemm_nt_f8f8bf16"),

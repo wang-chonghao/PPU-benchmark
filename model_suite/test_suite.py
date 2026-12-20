@@ -10,6 +10,7 @@ from unittest.mock import patch
 import catalog
 import run
 import compare
+import capture
 
 
 def pick(*args):
@@ -34,6 +35,24 @@ class Suite(unittest.TestCase):
             catalog.write_table(path)
             self.assertEqual(path.read_text(encoding="utf8"),
                              (catalog.HERE/"shapes.csv").read_text(encoding="utf8"))
+
+    def test_sdk_pending(self):
+        path = catalog.HERE / "sdk_pending.csv"
+        with path.open(encoding="utf8", newline="") as file:
+            rows = list(csv.DictReader(file))
+        self.assertEqual(len(rows), 414)
+        self.assertEqual(sum(r["reason"] == "conditional" for r in rows), 34)
+        self.assertEqual(sum(r["reason"] == "unbound" for r in rows), 380)
+        with tempfile.TemporaryDirectory() as d:
+            dest = Path(d)/"audit"
+            buf = io.StringIO()
+            args = ["capture.py", "--from-table", str(path), "--out", str(dest), "--dry-run"]
+            with patch("sys.argv", args), contextlib.redirect_stdout(buf):
+                self.assertEqual(capture.main(), 0)
+            ids = [line.split(" --case ")[1].split()[0] for line in buf.getvalue().splitlines()
+                   if line.startswith("acu ")]
+            self.assertCountEqual(ids, [r["case"] for r in rows])
+            self.assertFalse(dest.exists())
 
     def test_shapes(self):
         rows = {r["id"]:r for r in pick()}
