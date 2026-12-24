@@ -18,6 +18,65 @@ def pick(*args):
 
 
 class Suite(unittest.TestCase):
+    def test_mhc_single_card_scope(self):
+        from types import SimpleNamespace
+        calls = []
+        @contextlib.contextmanager
+        def override(**kw):
+            calls.append(kw)
+            try:
+                yield
+            finally:
+                calls.pop()
+
+        runtime = SimpleNamespace(get_parallel=lambda: SimpleNamespace(override=override))
+        rows = pick("--op", "pre", "--op", "post")
+        self.assertEqual(len(rows), 16)
+        with patch.dict("sys.modules", {"sglang.srt.runtime_context": runtime}), \
+             patch.dict("os.environ", {"WORLD_SIZE": "1"}):
+            for row in rows:
+                with run._single_card_context(row):
+                    self.assertEqual(len(calls), 1)
+                    self.assertEqual(calls[0]["attn_cp_size"], 1)
+                    self.assertEqual(calls[0]["tp_size"], 1)
+                    self.assertEqual(calls[0]["tp_group"].world_size, 1)
+                self.assertEqual(calls, [])
+            with patch.dict("os.environ", {"WORLD_SIZE": "2"}):
+                with self.assertRaises(RuntimeError):
+                    run._single_card_context(rows[0])
+                with run._single_card_context({"op": "sink"}):
+                    self.assertEqual(calls, [])
+
+    @unittest.skipUnless(run.importlib.util.find_spec("torch"), "requires torch")
+    def test_fp8_boundary_review(self):
+        import torch
+        from operators import reference, validate
+        # One 128-value group exercises both signs at the same FP8 boundary.
+        x = torch.zeros(1, 128, dtype=torch.bfloat16)
+        x[0, 0] = 0.5078125
+        x[0, 1] = 0.5078125 / 65536
+        x[0, 2] = -x[0, 1]
+        scale = x.float().abs().amax(-1, keepdim=True) * (1 / 448)
+        y = (x.float() / scale).clamp(-448, 448).to(torch.float8_e4m3fn)
+        for model in ("v4", "v41"):
+            c = dict(id=model+"__hidden__quant8__t1024", op="quant8",
+                     params={"group": 128}, outputs=[[1, 128], [1, 1]])
+            inputs = {"x": x}
+            expected = reference(c, inputs)
+            with self.assertRaises(AssertionError):
+                validate(c, (y, scale), expected)
+            check = run._validate_replay(c, inputs, (y, scale), expected)
+            self.assertEqual(check["fp8_boundary_review"]["original_failures"], 2)
+            wrong = y.float()
+            wrong[0, 1] = 1 / 512
+            extra = y.float()
+            extra[0, 3] = 1 / 512
+            for case, output, s in [(c, wrong.to(y.dtype), scale), (c, extra.to(y.dtype), scale),
+                                     (c, y, scale*2), (c, y, expected[0][1]),
+                                     (dict(c, id=model+"__hidden__quant8__t256"), y, scale)]:
+                with self.assertRaises(AssertionError):
+                    run._validate_replay(case, inputs, (output, s), expected)
+
     def test_catalog(self):
         rows = pick()
         self.assertEqual(len({c["id"] for c in rows}),486)

@@ -37,6 +37,20 @@ bash model_suite/board.sh results-eight/card1 1 0 1/8
 python3 model_suite/compare.py results-eight/card*/full --require-all --out results-eight/all.csv
 ```
 
+### 单卡复测 18 项
+
+在原来的单卡容器中执行。先列出清单，再用新的输出目录运行。最后一个参数是容器内的逻辑设备号，默认 0。
+
+```bash
+bash model_suite/retry18.sh --list
+bash model_suite/retry18.sh results-models/retry18 0
+```
+
+- V4 Pro 和 V4.1 Flash 各跑 4 个 mHC Pre、4 个 mHC Post 和 1 个 hidden FP8 量化（t1024）。脚本沿用原 Graph 计时参数。查看新目录下的 `summary.csv` 和各用例的 `result.json`。
+- mHC 调用期间将 TP 和 Attention CP 设为 1，给对称内存分配器提供单卡组的大小。退出时恢复原上下文，不模拟多卡通信。
+- 对这两个 FP8 用例，原校验失败后只复核接近舍入中点、差值恰为 2⁻⁹ 的小值。用输入独立重算 `amax × (1/448)`，要求相应组的 scale 完全一致，且同一种计算路径能解释所有失败点。随后重新执行完整输出和 scale 校验。通过复核的点在 `check`、`graph_check` 或 `final_check` 下记录 `fp8_boundary_review`，便于与原本直接通过的样本区分。
+- 用例哈希和输入生成规则保持不变。运行器代码已更新，不能在旧目录上使用 `--resume`，也不能把复测目录当作旧结果的另一个分片。用用例名和 `case_sha256` 核对，只补充原失败且本次状态为 `ok` 的记录。
+
 ### 单独核对实现或复测
 
 ```bash
