@@ -17,10 +17,12 @@ if command -v ppu-smi >/dev/null; then
   ppu-smi -q > "$root/board-before.txt" || true
 fi
 bash "$here/build.sh" "$root/build" 2>&1 | tee "$root/compile.txt"
+status=0
 for q in 128 1024; do
   python3 -u "$here/bench.py" --device "$dev" --rows "$q" --timing "$timing" \
-    --build "$root/build" --out "$root/q$q.json" 2>&1 | tee "$root/q$q.log"
+    --build "$root/build" --out "$root/q$q.json" 2>&1 | tee "$root/q$q.log" || status=1
 done
 if command -v ppu-smi >/dev/null; then
   ppu-smi -q > "$root/board-after.txt" || true
 fi
+exit "$status"

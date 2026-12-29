@@ -3,10 +3,24 @@ import unittest
 
 import torch
 
-from bench import CONTRACT, SEED, accuracy, case_for, operators, reference, validate_inputs
+from bench import CONTRACT, SEED, accuracy, case_for, operators, reference, summarize, validate_inputs
 
 
 class Offline(unittest.TestCase):
+    def test_residency_control(self):
+        r = dict(control_equal=True, onebank_max_ctas_per_cu=2,
+                 onebank160_max_ctas_per_cu=1, onebank=dict(hot_median_us=12, vs_official=.75),
+                 onebank160=dict(hot_median_us=18))
+        summarize(r)
+        self.assertTrue(r["control_valid"])
+        self.assertEqual(r["speedup_1_to_2"], 1.5)
+        for key, value in (("onebank_max_ctas_per_cu", 1), ("onebank160_max_ctas_per_cu", 2),
+                           ("control_equal", False)):
+            invalid = dict(r, **{key: value})
+            summarize(invalid)
+            self.assertFalse(invalid["control_valid"])
+            self.assertIsNone(invalid["speedup_1_to_2"])
+
     def test_suite_cases(self):
         cpu = torch.device("cpu")
         for size in CONTRACT:
@@ -41,6 +55,7 @@ class Offline(unittest.TestCase):
         torch.testing.assert_close(y[rows].float(), want[0], atol=.003, rtol=.025)
         got = (y.clone(), top, lse)
         self.assertFalse(any(t["mismatches"] for t in accuracy(x, (y,), got, scale).values()))
+        self.assertIn("carry_vs_official", accuracy(x, (y,), got, scale, "carry"))
         got[0][-1, -1, -1] = float("nan")
         top[1, 1] += 1.
         stats = accuracy(x, (y,), got, scale)

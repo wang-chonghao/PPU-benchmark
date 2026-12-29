@@ -1,4 +1,4 @@
-"""Compare one PPU 1.5 Sparse Prefill specialization to the pinned SGLang op."""
+"""Compare PPU 1.5 Sparse Prefill variants to the pinned SGLang op."""
 import argparse
 import ctypes as ct
 import importlib
@@ -45,28 +45,24 @@ def validate_inputs(x, rows, device):
         raise ValueError("onebank requires exactly 128 valid KV indices on every row")
 
 
-def bind(lib, x, rows, scale, stream):
+def bind(lib, x, rows, scale, stream, tsm_kib, out):
     so = ct.CDLL(str(lib.resolve()))
     so.sparse_error.argtypes = [ct.c_int]
     so.sparse_error.restype = ct.c_char_p
-    so.sparse_configure.argtypes = [ct.POINTER(ct.c_int)]
+    so.sparse_configure.argtypes = [ct.c_int, ct.POINTER(ct.c_int)]
     so.sparse_configure.restype = so.sparse_launch.restype = ct.c_int
-    so.sparse_launch.argtypes = [ct.c_int, ct.c_float] + [ct.c_void_p] * 8
+    so.sparse_launch.argtypes = [ct.c_int, ct.c_int, ct.c_float] + [ct.c_void_p] * 8
 
     def check(code):
         if code:
             raise RuntimeError(f"HGGC {code}: {so.sparse_error(code)!r}")
 
     blocks = ct.c_int()
-    check(so.sparse_configure(ct.byref(blocks)))
+    tsm = tsm_kib * 1024
+    check(so.sparse_configure(tsm, ct.byref(blocks)))
     if blocks.value < 1:
         raise RuntimeError("insufficient resources for one CTA")
-    stat = dict(device=x["q"].device, dtype=torch.float32)
-    out = (torch.empty_like(x["q"]), torch.empty((rows, 128), **stat),
-           torch.empty((rows, 128), **stat))
-    for t in out:
-        t.fill_(math.nan)
-    args = [rows, scale, *(x[k].data_ptr() for k in ("q", "kv", "indices", "sink")),
+    args = [tsm, rows, scale, *(x[k].data_ptr() for k in ("q", "kv", "indices", "sink")),
             *(t.data_ptr() for t in out), stream.cuda_stream]
 
     def launch():
@@ -84,7 +80,7 @@ def reference(q, kv, idx, sink, scale):
     return torch.bmm(probs, a), scores.amax(-1), scores.logsumexp(-1)
 
 
-def accuracy(x, official, candidate, scale):
+def accuracy(x, official, candidate, scale, name="onebank"):
     if any(t.shape != x["q"].shape or t.dtype != torch.bfloat16
            for t in [official[0], candidate[0]]):
         raise ValueError("invalid Y shape or dtype")
@@ -111,8 +107,8 @@ def accuracy(x, official, candidate, scale):
         base = official[0][s].cpu().float()
         got = candidate[0][s].cpu().float()
         compare("official_vs_cpu", base, ref)
-        compare("onebank_vs_cpu", got, ref)
-        compare("onebank_vs_official", got, base)
+        compare(f"{name}_vs_cpu", got, ref)
+        compare(f"{name}_vs_official", got, base)
         compare("max_vs_cpu", candidate[1][s].cpu(), top, 1e-4, 1e-4)
         compare("lse_vs_cpu", candidate[2][s].cpu(), lse, 1e-4, 1e-4)
     return results
@@ -164,7 +160,7 @@ def run(a, record):
     c = case_for(a.rows)
     record.update(case=c["id"], case_sha256=CONTRACT[a.rows], seed=SEED,
                   image_digest=c["image_digest"], sdk_audit=inspect(a.build))
-    if record["sdk_audit"]["mismatches"]:
+    if any(item["mismatches"] for item in record["sdk_audit"].values()):
         raise ValueError("failed PASM audit")
     built = json.loads((a.build / "audit.json").read_text())
     if built != record["sdk_audit"]:
@@ -183,21 +179,61 @@ def run(a, record):
     validate_inputs(x, a.rows, device)
     stream = cuda.Stream(device=device)
     cuda.synchronize()
+    # Reuse the same output addresses for the control, including graph replay.
+    rows = a.rows
+    stat = dict(device=x["q"].device, dtype=torch.float32)
+    out = (torch.empty_like(x["q"]), torch.empty((rows, 128), **stat),
+           torch.empty((rows, 128), **stat))
+    cuda.synchronize()
     with cuda.stream(stream):
-        candidate, residency = bind(a.build / "onebank.so", x, a.rows, scale, stream)
-        record.update(onebank_max_ctas_per_cu=residency, onebank_grid=2*a.rows)
         base = official()
         cuda.synchronize()
-        got = candidate()
-        cuda.synchronize()
-        record["accuracy"] = accuracy(x, base, got, scale)
-        if any(item["mismatches"] for item in record["accuracy"].values()):
-            raise ValueError("failed numerical validation. Timing skipped.")
-        print("Full accuracy check passed", flush=True)
-        for name, fn, checked in (("official", official, base), ("onebank", candidate, got)):
-            record[name] = measure(fn, stream, tuple(t.cpu() for t in checked), a)
-        record["speedup"] = record["official"]["hot_median_us"] / record["onebank"]["hot_median_us"]
+        record["onebank_grid"] = 2 * rows
+        baseline = None
+        for name, kernel, kib in (("onebank", "onebank", 88),
+                                  ("onebank160", "onebank", 160),
+                                  ("carry", "carry", 120)):
+            print(f"Checking {name} ({kib} KiB)", flush=True)
+            fn, residency = bind(a.build / f"{kernel}.so", x, rows, scale, stream, kib, out)
+            record[name + "_max_ctas_per_cu"] = residency
+            record[name] = dict(kernel=kernel, dynamic_tsm_kib=kib)
+            for tensor in out:
+                tensor.fill_(math.nan)
+            got = fn()
+            cuda.synchronize()
+            checked = tuple(t.cpu() for t in got)
+            if name == "onebank160":
+                # Exact match to a CPU-validated kernel with identical PASM.
+                record["control_equal"] = all(torch.equal(t, ref)
+                                              for t, ref in zip(checked, baseline))
+                if not record["control_equal"]:
+                    raise ValueError("onebank output changed with unused TSM padding")
+            else:
+                key = "accuracy" if name == "onebank" else "carry_accuracy"
+                record[key] = accuracy(x, base, got, scale, name)
+                if any(item["mismatches"] for item in record[key].values()):
+                    raise ValueError(f"{name} failed numerical validation. Timing skipped.")
+                if name == "onebank":
+                    baseline = checked
+                    record["official"] = measure(official, stream, tuple(t.cpu() for t in base), a)
+            record[name].update(measure(fn, stream, checked, a))
+            record[name]["vs_official"] = record["official"]["hot_median_us"] / record[name]["hot_median_us"]
+            if name == "onebank160":
+                summarize(record)
+        record["speedup_carry_vs_onebank"] = (record["onebank"]["hot_median_us"] /
+                                              record["carry"]["hot_median_us"])
         record["status"] = "ok"
+
+
+def summarize(record):
+    # Keep the control result even if carry subsequently fails validation.
+    record["speedup"] = record["onebank"]["vs_official"]
+    record["control_valid"] = (record["control_equal"] and
+                               record["onebank_max_ctas_per_cu"] == 2 and
+                               record["onebank160_max_ctas_per_cu"] == 1)
+    t88 = record["onebank"]["hot_median_us"]
+    record["speedup_1_to_2"] = (record["onebank160"]["hot_median_us"] / t88
+                                 if record["control_valid"] else None)
 
 
 def main():
