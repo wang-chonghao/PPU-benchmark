@@ -82,6 +82,17 @@ python3 sparse_prefill/bench.py --device 0 --rows 1024 \
 
 若 status 为 failed，回传 error、accuracy、carry_accuracy 或出错的编译日志末尾。脚本会尝试另一档 Q 并以非零状态退出。失败记录不计入整体比较。若 status 为 ok 但 control_valid 为 false，仅报告耗时，不推断驻留收益。
 
+## ACU 单次调用采集
+
+在仓库根目录使用 [profile_sparse.sh](../profile_sparse.sh)，沿用上一次四组精度检查通过的容器、逻辑设备编号及 build 目录。以下示例用逻辑设备 0，最后两个参数为 Q 行数和独立采集轮数。每次指定新输出目录。
+
+```bash
+bash profile_sparse.sh results_sparse_02/build 0 acu_sparse_q1024 1024 2
+bash profile_sparse.sh results_sparse_02/build 0 acu_sparse_q128 128 2
+```
+
+脚本复核两份库的审计记录，四组分别预热 20 次，仅在 profiler start/stop 之间调用一次。每档默认得到 8 份 .acurep、对应的原始 CSV 和日志。检查报告中的目标 kernel、动态 TSM 和实际频率。不要累加 ACU replay 的多个 pass。性能基准仍使用 board.sh 的 Graph 热态中位数。若缺少 build 目录或只有旧版 onebank.so，请先按上文执行 board.sh。
+
 ## 来源
 
 - [平头哥 FlashMLA-for-sail WIPC 源码](https://github.com/t-head/FlashMLA-for-sail/blob/eb08e66f535d2bf0c44630a9692e75cbecc59cfc/csrc/ppu/prefill/sparse/sparse_prefill_wipc.cuh) 提供 QK、Softmax、PV 和存储辅助函数。上游公开实现与镜像内的二进制可能不同，所以官方计时直接使用镜像。
